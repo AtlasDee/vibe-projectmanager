@@ -24,6 +24,7 @@ description: >
   - 「老出同样的问题」「找问题根因」「5 个为什么」「鱼骨图」「故障树」「无责复盘」「postmortem」「RCA」
   - 「新建项目」「项目总览」「协作约定」「项目规范不统一」「各项目约定不一样」「项目体检」「项目登记」「对齐规范」
   - 「多 agent 协作」「派子代理」「任务简报」「交接」「风险分级」「证据层级」「独立复审」「这件事走什么流程」
+  - 「粗估」「细估」「对着代码估工时」「技术方案什么时候做」「详设怎么分期」「范围是不是做大了」「评审老不过」「反复返工要不要停」「项目搁置 / 退役 / 下线怎么收尾」「复盘该看哪些数据」「行动项没人跟」
   - 提到 vibe projectmanager / vibe-projectmanager
 ---
 
@@ -40,7 +41,8 @@ description: >
 | 2 | 评审 PRD | 成文 PRD（冻结版本） | `评审报告-周期<c>-第<n>轮.md` + `门禁记录.md` | `references/prd-review-gate.md`；md5 用 `scripts/prd_md5.py` |
 | ⛔ | **门禁** | 评审结论 + 用户确认 | 放行 / 未放行（评审结论为升级的，交用户裁定） | 同上 |
 | 3 | 拆任务 | 已放行 PRD | `任务台账.md`（任务列） | `references/breakdown-and-estimate.md` |
-| 4 | 估算 | 任务台账 | 台账补「估算 / 置信度」列 | 同上 |
+| 4 | 估算（粗估） | 任务台账 | 台账补「估算 / 置信度」列 | 同上 |
+| 4a | 技术方案与细估（要写代码的需求） | 台账 + PRD + 现有代码 | 技术方案（交架构岗位，装了 [vibe-development] 时用它的架构分件）；待确认项逐条有结论；台账「估算」换成对着代码的细估 | 同上第 2a、2b 节 |
 | 5 | 识别风险 | PRD + 台账 + 门禁遗留项 | `RAID日志.md`（风险 / 假设 / 问题 / 依赖） | `references/risk-and-priority.md` |
 | 6 | 排优先级 | 台账 + RAID 日志 | 台账补「得分 / 排名 / 关键路径」列 | 同上 |
 | 7 | 建工单 | 排好序的台账 + 用户在当前这条消息里的明确授权 | 工单，台账补「工单号」列 | `references/tickets.md` |
@@ -48,10 +50,11 @@ description: >
 | 9 | 状态汇报 | Sprint 计划 + 工单实际状态 + RAID 日志 | `状态汇报-<YYYY-MM-DD>.md`；转红时附升级 | 同上 |
 | 10 | 复盘 | Sprint 计划 vs 实际 + 团队反馈 | `Sprint-<n>-复盘.md` | 同上 |
 
+> 要写代码的需求，第 8 段的 Sprint 承诺、排期基线和对外日期都用 4a 的细估；整个项目的技术方案在 4a 出，每个开发阶段开工前只出这一阶段的详设（`references/breakdown-and-estimate.md` 第 2a、2b 节）。
 > 9、10 两段按 Sprint 循环；复盘的行动项和实际完成量回流到下一个 Sprint 的 5、8（见第 5 节）。
 > 上线前后的业务验收不在本链路内，交 [vibe-designing-acceptance]；它的结论可以作为状态汇报和发布关卡的输入。
 
-**项目级工件**（不属于某一段，按需建立，规程见 `references/governance.md`；WBS 与排期表见 `references/wbs-and-schedule.md`；根因分析见 `references/root-cause.md`；项目总览与协作约定见 `references/project-standard.md`；协作规则与流程路径见 `references/collaboration.md`）：
+**项目级工件**（不属于某一段，按需建立，规程见 `references/governance.md`；WBS 与排期表见 `references/wbs-and-schedule.md`；根因分析见 `references/root-cause.md`；项目总览与协作约定见 `references/project-standard.md`；协作规则与流程路径见 `references/collaboration.md`；定大小、止损、收尾与复盘取数见 `references/right-size-and-closeout.md`）：
 
 | 工件 | 什么时候建 | 和链路的关系 |
 |---|---|---|
@@ -64,6 +67,7 @@ description: >
 | 阶段评审 | 章程或组合约定里定好的里程碑上 | 判下一阶段要不要继续投入：继续 / 有条件继续 / 暂停 / 返工 / 停止；门槛事先写好，拍板人只有一个 |
 | 根因分析 | 线上事故、发布出问题；同一个复盘主题或 RAID 问题第二次出现；再次跳黄；返工原因说不清 | 按问题的样子选方法（5 个为什么、鱼骨图、是与不是对比、故障树），复杂的以无责复盘为框架；行动项按强度排，落到台账、RAID、变更请求或交拍板人的决定，跟到处理完、复查没复发才关 |
 | 项目总览与协作约定 | 新建项目时；手上几个项目各写各的、要统一时 | 规则分通用、类型、项目三层，编号带前缀，每条只在一处写正文；`scripts/project_init.py` 按类型生成总览和约定文件（默认只列不写），`scripts/project_check.py` 只读体检，报缺失、矛盾和没登记的目录；对齐存量项目逐个来，差异先问用户；`pm/` 放在哪个项目，以该项目的总览为入口 |
+| 定大小、止损、收尾清场 | 立章程或评估新需求时；评审、测试反复不过时；暂停、停止、退役、搁置之后；做复盘时 | 开工前写使用事实并对照已定的决定，范围项对不上的不做，超门槛给取舍表由用户选；出现停手信号先停下判断再问用户；收尾清单逐项写去向，体检里没有属于它的失败项才算收完；复盘从记录里取数，行动项有人跟 |
 | 协作规则与流程路径 | 要派子代理或跨会话干活；评审 PRD 以外的产物；一件事不知道走多重的流程 | 先按 L0～L4 分级再定谁放行；状态写成状态词加证据层级；派活带简报、回报先写结论、跨会话留进度文件；冷读与独立复审分两级；六条流程路径和岗位步骤表把本链路各段与 [vibe-designing]、[vibe-development] 串起来 |
 
 **组合层**（两条以上需求或项目同时在跑，且共用人、彼此有依赖或要统一汇报时建，规程见 `references/portfolio.md`）：组合约定、组合台账、资源分配表、组合 RAID 日志、依赖图、阶段评审与再分配记录、组合汇报。组合层只汇总成员的产物，颜色只抄成员自报，并记录只在组合层才有的东西；成员的台账和 RAID 日志仍是唯一真源。汇总用 `scripts/portfolio_rollup.py`。
@@ -98,6 +102,7 @@ pm/
 ├─ 发布复盘-<版本>.md             # 发布后一周内
 ├─ 根因分析-<简称>.md             # 按需；只涉及一条需求的放该需求目录，跨组合成员的放 组合/
 ├─ 阶段评审-<项目>-<序号>.md      # 单个项目的阶段评审，按需
+├─ 收尾-<简称>.md                # 暂停、停止、退役、搁置后的收尾清单，按需
 ├─ 排期/<排期简称>/               # 项目级，一个版本一份；排期简称取多维表格的数据表名
 │  ├─ 排期表.md                  # 建多维表格前的本地草稿（WBS 编码 + 日期）
 │  ├─ 基线-B<n>-<YYYY-MM-DD>.csv # 基线快照，schedule_calc.py snapshot 生成
@@ -150,6 +155,7 @@ pm/
 | 到了里程碑，要决定继续、暂停还是停止 | 阶段评审（`references/governance.md` 第 7 节） | 章程、组合约定或上次评审有没有写下这次的门槛和停止标准，缺的不开正式评审、直接记返工；拍板人是谁 |
 | 几条需求或项目同时在跑，要看整体、做组合汇报 | 组合层（`references/portfolio.md`） | 是否真需要组合层（该文件第 0 节）；组合约定有没有写，各成员的 pm 目录在哪；哪些成员还没有 RAID 日志或汇报，单列出来 |
 | 人被几个项目抢、要决定谁先谁让 | 组合层的资源冲突 | 冲突是否点名到人或技能、有没有重叠窗口；排序规则写了没有；资源分配表基线是否过期 |
+| 范围越做越大、评审或测试反复不过、东西停了要收尾 | 定大小、止损、收尾（`references/right-size-and-closeout.md`） | 使用事实有没有写；每轮阻塞数有没有记；这件东西牵连哪些服务、定时任务、监控、数据和凭据 |
 | 出了事故、同样的问题反复出现、要找原因 | 根因分析（`references/root-cause.md`） | 事故是否已止血；问题能不能写成期望 vs 实际；有哪些书面证据（工单、汇报、RAID、复盘、日志），哪些要找当事人补 |
 | 要新建一个项目 | 新项目开工（`references/project-standard.md` 第 7 节） | 类型、项目名、放在哪、约定文件叫什么；先不加 `--apply` 看会生成什么 |
 | 几个项目的总览和约定各不相同，或有的项目漏了 | 体检与对齐（同上第 8、9 节） | 有没有项目登记表，没有先建；体检只读；对齐是改别的项目的规则文件，逐个给改动对照、用户同意后再写 |
@@ -215,4 +221,4 @@ pm/
 san-npm/skills-ws 的 project-management（© 2025 Commit Media SARL）、AbsolutelySkilled 的 project-execution（© 2026 AbsolutelySkilled）、
 anotb/management-consulting-plugin 的 project-governance（© 2026 Anot）、mmoranodevelop/hard-half 的 portfolio-stage-gate 与 resource-collision（© 2026 Manuel Morano）、danielmiessler/LifeOS 的 RootCauseAnalysis（© 2025-2026 Daniel Miessler）。
 组合层另参考了 borghei/Claude-Skills（Commons Clause + MIT）的思路，未使用其代码；个别规则与其表述相近，逐条列在 NOTICE。根因分析另参考了 lyndonkl/claude 的 postmortem（未附许可文件）的思路，未使用其模板与示例，相同或相近之处逐条列在 NOTICE。
-取舍与改动见 `references/NOTICE.md`。链路编排、门禁记录、任务台账、WBS 与排期表与回流规则为本 skill 新增；项目总览与协作约定、协作规则与流程路径两份规程及其模板、脚本也是本 skill 新增，提炼自作者自己多个项目的实践，没有取用第三方内容。
+取舍与改动见 `references/NOTICE.md`。链路编排、门禁记录、任务台账、WBS 与排期表与回流规则为本 skill 新增；项目总览与协作约定、协作规则与流程路径两份规程及其模板、脚本，以及定大小、止损、收尾与复盘取数一份规程，也是本 skill 新增，提炼自作者自己多个项目的实践，没有取用第三方内容。

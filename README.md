@@ -46,6 +46,7 @@ _src/vibe-projectmanager/
    ├─ root-cause.md                 # 项目级工件：根因分析与发布复盘
    ├─ project-standard.md           # 项目级工件：项目总览与协作约定（三层规则、通用约定、开工、对齐、登记表）
    ├─ collaboration.md              # 项目级工件：协作规则与流程路径（分级、状态词、派活与交接、评审独立性、岗位步骤）
+   ├─ right-size-and-closeout.md    # 项目级工件：按实际使用定大小、反复不过就停、收尾清场、从记录里复盘
    └─ NOTICE.md                     # 来源与许可
 └─ templates/
    ├─ overview.md · conventions.md  # 项目总览与约定文件的骨架
