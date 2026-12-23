@@ -8,7 +8,7 @@
     --out <文件>        把报告写成 UTF-8 文件（已存在就报错，不覆盖）；不给就打印到屏幕
     --strict            有问题时退出码为 1（默认总是 0，方便当报告用）
 
-只读：不改任何项目里的文件，不运行任何命令，不联网；只看根目录下一层的目录和它们根上的几个文件。
+只读：不改任何项目里的文件，不运行任何命令，不联网；只读各项目根上的几个文件，需求文档类项目另看文档目录里的文件名（不读内容）。
 唯一会写的是 --out 指定的那一份报告。
 远程地址里带的用户名和口令不输出。只用标准库。规程见 references/project-standard.md 第 8、9 节。
 退出码：0 = 跑完；1 = 加了 --strict 且有问题，或规范文件读不出来；2 = 参数不对。
@@ -100,6 +100,67 @@ def mask_url(url):
     url = re.sub(r"^([a-z][a-z0-9+.-]*://)[^/@\s]+@", r"\1", url, flags=re.I)
     url = re.sub(r"^[^/@\s:]+@([^:/\s]+):", r"\1:", url)  # git@host:owner/repo
     return url.split("?", 1)[0]
+
+
+DOC_DIRS = ("brd", "prd", "trd", "design", "Prototype")   # 放主文档与设计稿的目录（Prototype 是老项目的叫法）
+NO_SCRIPT_DIRS = ("brd", "prd", "trd", "assets")            # 这些目录里不该有脚本
+COPY_WORD = re.compile(r"(最终版|终版|备份|副本|[-_ ]旧|[-_ ]old|[-_ ]bak)$", re.I)
+# 文件名结尾的日期或修订号。需求名本身可以带版本（如 larkbot V3），所以单独一个带版本的文件不算副本，
+# 只有去掉这些结尾后同一目录里撞名的，才算同一份文档存了几份。
+REV_TAIL = re.compile(r"[-_ ]*(20\d{2}[-.]?\d{2}[-.]?\d{2}|v\d+(\.\d+)*|第?\d+版|r\d+)$", re.I)
+SCRIPT_EXT = (".py", ".sh", ".ps1", ".bat")
+WALK_MAX = 5000  # 一个项目最多看这么多个文件名，防止扫进巨大的目录
+
+
+def walk_names(path, tops):
+    """只读文件名：返回 tops 这些顶层目录下的相对路径。不跟链接，不读内容，深度不超过 6 层。"""
+    out = []
+    for top in tops:
+        base = os.path.join(path, top)
+        if not os.path.isdir(base) or os.path.islink(base):
+            continue
+        for r, ds, fs in os.walk(base, followlinks=False):
+            depth = os.path.relpath(r, base).count(os.sep) + 1
+            ds[:] = sorted(d for d in ds if not d.startswith(".") and d != "node_modules"
+                           and not os.path.islink(os.path.join(r, d))) if depth < 6 else []
+            for f in sorted(fs):
+                out.append(os.path.relpath(os.path.join(r, f), path).replace(os.sep, "/"))
+                if len(out) >= WALK_MAX:
+                    return out
+    return out
+
+
+def misplaced(path):
+    """需求文档类项目：像旧版副本的文档、放在文档或图片目录里的脚本。只看文件名。"""
+    probs = []
+    copies, groups = [], {}
+    for f in walk_names(path, DOC_DIRS):
+        if not f.lower().endswith(".md"):
+            continue
+        folder, _, name = f.rpartition("/")
+        stem = name[:-3]
+        note = stem.endswith("-备注")
+        if note:
+            stem = stem[:-3]
+        if COPY_WORD.search(stem):
+            copies.append(f)
+            continue
+        base = stem
+        while REV_TAIL.search(base):
+            base = REV_TAIL.sub("", base)
+        groups.setdefault((folder, base.strip().lower(), note), []).append(f)
+    for members in groups.values():
+        if len(members) > 1:
+            copies.extend(members)
+    copies.sort()
+    if copies:
+        probs.append(("提示", f"有 {len(copies)} 个文档像同一份文档存了几份（一条需求一份，变更记在文档里，历史内容进备注）：{'、'.join(copies[:3])}"
+                      + (" 等" if len(copies) > 3 else "")))
+    scripts = [f for f in walk_names(path, NO_SCRIPT_DIRS) if f.lower().endswith(SCRIPT_EXT)]
+    if scripts:
+        probs.append(("提示", f"有 {len(scripts)} 个脚本放在文档或图片目录里，应进 scripts/：{'、'.join(scripts[:3])}"
+                      + (" 等" if len(scripts) > 3 else "")))
+    return probs
 
 
 def check_project(path, name, reg_kind, current, standard_rules):
@@ -194,6 +255,10 @@ def check_project(path, name, reg_kind, current, standard_rules):
     loose = [f for f in files if f.lower() not in entry and not f.lower().endswith(".skill")]  # 技能安装包本来就放根目录
     if len(loose) > CLUTTER:
         probs.append(("提示", f"根目录另有 {len(loose)} 个文件，看是否该进子目录"))
+
+    kind = reg_kind if reg_kind in pc.KINDS else next((s[1] for s in stamped.values()), "")
+    if kind == "doc":
+        probs.extend(misplaced(path))
 
     repo, url = git_info(path)
     row["仓库"] = repo + (f"（{url}）" if url else "")
